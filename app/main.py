@@ -2,7 +2,7 @@ import threading
 import logging
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, Field
 
 from app.db import (
     MainSessionLocal,
@@ -14,10 +14,12 @@ from app.db import (
 )
 from app.models import MainBase, VectorBase
 from app.queue import redis_queue
-from app.minio_client import minio_client
+from app.storage_client import storage_client
 from app.retrieve import retrieve
 from app.ingest import ingest_document
 from app.logging import setup_logging
+from app.pipeline.embed import warmup_model
+from app.config import settings
 
 app = FastAPI(title="RAG Worker API")
 worker_thread = None
@@ -46,7 +48,9 @@ class IngestPayload(BaseModel):
     jobId: str
     fileId: str
     bucketName: str
-    minioKey: str
+    minioKey: str = Field(
+        validation_alias=AliasChoices("minioKey", "objectKey", "r2Key"),
+    )
 
 
 class RetrievePayload(BaseModel):
@@ -63,6 +67,10 @@ def startup():
     ensure_vector_extension()
     VectorBase.metadata.create_all(bind=vector_engine)
 
+    if settings.EMBED_LOAD_ON_STARTUP:
+        warmup_model()
+        logger.info("Embedding model warmed up")
+
     global worker_thread
     if not worker_thread or not worker_thread.is_alive():
         from app.worker import worker_loop
@@ -76,9 +84,12 @@ def startup():
 
 @app.get("/health")
 def health():
+    storage_status = "ok" if storage_client.health_check() else "down"
     return {
         "redis": "ok" if redis_queue.health_check() else "down",
-        "minio": "ok" if minio_client.health_check() else "down",
+        "storage": storage_status,
+        "r2": storage_status,
+        "minio": storage_status,
         "worker": "running" if worker_thread and worker_thread.is_alive() else "stopped",
     }
 
@@ -96,7 +107,7 @@ def ingest_api(
             job_id=payload.jobId,
             file_id=payload.fileId,
             bucket_name=payload.bucketName,
-            minio_key=payload.minioKey,
+            object_key=payload.minioKey,
         )
         return {"status": "success"}
     except Exception as e:

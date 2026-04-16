@@ -15,7 +15,14 @@ def _normalize_payload(payload: dict) -> dict:
         "jobId": payload.get("jobId") or payload.get("job_id"),
         "fileId": payload.get("fileId") or payload.get("file_id"),
         "bucketName": payload.get("bucketName") or payload.get("bucket_name"),
-        "minioKey": payload.get("minioKey") or payload.get("minio_key"),
+        "objectKey": (
+            payload.get("objectKey")
+            or payload.get("object_key")
+            or payload.get("r2Key")
+            or payload.get("r2_key")
+            or payload.get("minioKey")
+            or payload.get("minio_key")
+        ),
     }
     missing = [k for k, v in normalized.items() if not v]
     if missing:
@@ -54,7 +61,7 @@ def worker_loop():
                 job_id=payload["jobId"],
                 file_id=payload["fileId"],
                 bucket_name=payload["bucketName"],
-                minio_key=payload["minioKey"],
+                object_key=payload["objectKey"],
             )
             logger.info("Completed ingest job %s", payload["jobId"])
         except Exception:

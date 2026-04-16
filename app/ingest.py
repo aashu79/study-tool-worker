@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.engine import make_url
 
 from app.models import DocumentChunk, VectorEmbedding, File, FileProcessingJob, ProcessingStatus
-from app.minio_client import minio_client
+from app.storage_client import storage_client
 from app.pipeline.convert import convert_to_pdf
 from app.pipeline.ocr import pdf_to_images, ocr_images
 from app.pipeline.clean import clean_ocr_text
@@ -81,7 +81,7 @@ def ingest_document(
     job_id: str,
     file_id: str,
     bucket_name: str,
-    minio_key: str,
+    object_key: str,
 ):
     local_file_path = None
     pdf_path = None
@@ -104,8 +104,13 @@ def ingest_document(
         main_db.commit()
 
         # Download
-        logger.info("Downloading source file for job %s from MinIO bucket=%s key=%s", job_id, bucket_name, minio_key)
-        local_file_path = minio_client.download_file(bucket_name, minio_key)
+        logger.info(
+            "Downloading source file for job %s from R2 bucket=%s key=%s",
+            job_id,
+            bucket_name,
+            object_key,
+        )
+        local_file_path = storage_client.download_file(bucket_name, object_key)
 
         # Convert to PDF (any supported format)
         pdf_path = convert_to_pdf(local_file_path)

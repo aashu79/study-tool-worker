@@ -16,15 +16,18 @@ class Settings(BaseSettings):
     REDIS_DEAD_LETTER_KEY: str = "file_ingest_queue_dead_letter"
     REDIS_PROCESSING_TTL_SECONDS: int = 3600
 
-    # MinIO
-    MINIO_ENDPOINT: str = "minio:9000"
-    MINIO_ACCESS_KEY: str = "minioadmin"
-    MINIO_SECRET_KEY: str = "minioadmin"
-    MINIO_SECURE: bool = False
+    # Cloudflare R2 (S3-compatible object storage)
+    R2_ENDPOINT: str = "https://your-account-id.r2.cloudflarestorage.com"
+    R2_ACCESS_KEY_ID: str = "your-access-key-id"
+    R2_SECRET_ACCESS_KEY: str = "your-secret-access-key"
+    R2_REGION: str = "auto"
+    R2_HEALTHCHECK_BUCKET: str | None = None
 
     # Embeddings
     EMBED_MODEL_NAME: str = "sentence-transformers/all-mpnet-base-v2"
     EMBED_DIM: int = 768
+    EMBED_DEVICE: str = "cpu"
+    EMBED_LOAD_ON_STARTUP: bool = True
 
     # OCR
     OCR_LANG: str = "eng"

@@ -3,15 +3,19 @@ services:
     build: .
     container_name: rag-worker
     networks: [ study-tool-net ]
+    volumes:
+      - ./app:/app/app:ro
+      - rag-worker-cache:/root/.cache
     environment:
       # Must point to the exact same main DB used by backend (files + file_processing_jobs tables).
       DATABASE_URL: postgresql+psycopg2://postgres:postgres@study-tool-postgres-app:5432/study_tool_app
       VECTOR_DATABASE_URL: postgresql+psycopg2://postgres:postgres@study-tool-postgres-vector:5432/study_tool_vector
       REDIS_URL: redis://redis_server:6379/0
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
-      MINIO_SECURE: "false"
+      R2_ENDPOINT: "${R2_ENDPOINT:-https://your-account-id.r2.cloudflarestorage.com}"
+      R2_ACCESS_KEY_ID: "${R2_ACCESS_KEY_ID:-your-access-key-id}"
+      R2_SECRET_ACCESS_KEY: "${R2_SECRET_ACCESS_KEY:-your-secret-access-key}"
+      R2_REGION: "${R2_REGION:-auto}"
+      R2_HEALTHCHECK_BUCKET: "${R2_HEALTHCHECK_BUCKET:-}"
     ports:
       - "8001:8001"
     restart: unless-stopped
@@ -19,3 +23,6 @@ services:
 networks:
   study-tool-net:
     external: true
+
+volumes:
+  rag-worker-cache:
